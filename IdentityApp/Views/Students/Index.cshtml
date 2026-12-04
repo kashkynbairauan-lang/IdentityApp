@@ -1,38 +1,73 @@
-﻿@model IEnumerable<IdentityApp.Models.ApplicationUser>
+﻿@model IdentityApp.Models.StudentIndexViewModel
 @{
-    ViewData["Title"] = "Студенттер тізімі";
+    ViewData["Title"] = "Студенттер";
 }
 
-<h2>Пайдаланушылар тізімі</h2>
-<hr />
+<h2 class="mt-3">Студенттер тізімі</h2>
 
-<table class="table table-bordered table-striped">
-    <thead>
-        <tr>
-            <th>Аты-жөні</th>
-            <th>Email</th>
-            @if (User.IsInRole("Admin"))
-            {
-                <th>Әрекеттер</th>
-            }
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var user in Model)
-        {
+<form method="get" asp-action="Index" class="mb-3 d-flex gap-2">
+    <input type="text" name="searchString" value="@Model.SearchString" placeholder="Аты, тегі немесе мамандық..." class="form-control" />
+    <button type="submit" class="btn btn-primary">Іздеу</button>
+    <a asp-action="Index" class="btn btn-secondary">Тазалау</a>
+    <a asp-action="Create" class="btn btn-success">+ Студент қосу</a>
+</form>
+
+@if (!Model.Students.Any())
+{
+    <div class="alert alert-warning">Ештеңе табылмады.</div>
+}
+else
+{
+    <table class="table table-bordered table-striped align-middle">
+        <thead class="table-dark">
             <tr>
-                <td>@user.FirstName @user.LastName</td>
-                <td>@user.Email</td>
-
-                @if (User.IsInRole("Admin"))
-                {
-                    <td>
-                        <form asp-action="Delete" asp-route-id="@user.Id" method="post" onsubmit="return confirm('Бұл пайдаланушыны жоюға сенімдісіз бе?');">
-                            <button type="submit" class="btn btn-danger btn-sm">Жою</button>
-                        </form>
-                    </td>
-                }
+                <th>Аты</th>
+                <th>Тегі</th>
+                <th>Мамандығы</th>
+                <th>Аватар</th>
             </tr>
+        </thead>
+        <tbody>
+            @foreach (var s in Model.Students)
+            {
+                <tr>
+                    <td>@s.FirstName</td>
+                    <td>@s.LastName</td>
+                    <td>@s.Specialty</td>
+                    <td>
+                        @if (!string.IsNullOrEmpty(s.ProfileImagePath))
+                        {
+                            <img src="@s.ProfileImagePath" width="50" height="50" style="object-fit:cover;border-radius:50%" alt="Аватар" />
+                        }
+                        else
+                        {
+                            <span class="fs-4">👤</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <nav class="d-flex align-items-center gap-3">
+        @if (Model.HasPreviousPage)
+        {
+            <a class="btn btn-outline-primary" asp-action="Index" asp-route-pageNumber="@(Model.PageNumber - 1)" asp-route-searchString="@Model.SearchString">← Алдыңғы</a>
         }
-    </tbody>
-</table>
+        else
+        {
+            <button class="btn btn-outline-secondary" disabled>← Алдыңғы</button>
+        }
+
+        <span class="fw-bold">Бет @Model.PageNumber / @Model.TotalPages</span>
+
+        @if (Model.HasNextPage)
+        {
+            <a class="btn btn-outline-primary" asp-action="Index" asp-route-pageNumber="@(Model.PageNumber + 1)" asp-route-searchString="@Model.SearchString">Келесі →</a>
+        }
+        else
+        {
+            <button class="btn btn-outline-secondary" disabled>Келесі →</button>
+        }
+    </nav>
+}
