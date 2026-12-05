@@ -1,58 +1,49 @@
 using IdentityApp.Data;
-using IdentityApp.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using IdentityApp.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Дерекқор байланысы
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
-
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
-{
-    options.SignIn.RequireConfirmedAccount = false;
-    options.Password.RequireDigit = true;
-    options.Password.RequiredLength = 8;
-    options.Password.RequireUppercase = true;
-})
-.AddEntityFrameworkStores<ApplicationDbContext>()
-.AddDefaultTokenProviders();
+builder.Services.AddDefaultIdentity<ApplicationUser>(options => options.SignIn.RequireConfirmedAccount = false)
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<ApplicationDbContext>();
 
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
 
-// Рөлдерді және Admin қолданушысын жасау (Құпиясөз енді appsettings.json-нан алынады)
+// ⭐ МІНЕ ОСЫ ЖЕР АВТОМАТТЫ ТҮРДЕ АДМИН ЖАСАЙДЫ ⭐
 using (var scope = app.Services.CreateScope())
 {
-    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
     var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+    var adminEmail = "admin@example.com";
+    var adminPassword = "Aa1234@";
 
-    string[] roleNames = { "Admin", "Student" };
-    foreach (var roleName in roleNames)
-    {
-        if (!await roleManager.RoleExistsAsync(roleName))
-        {
-            await roleManager.CreateAsync(new IdentityRole(roleName));
-        }
-    }
-
-    // Міне, құпия мәндер осы жерден алынып тұр
-    var adminEmail = builder.Configuration["AdminUser:Email"];
-    var adminPassword = builder.Configuration["AdminUser:Password"];
-
+    // Егер бұл email бұрын тіркелмеген болса ғана жаңадан жасайды
     var adminUser = await userManager.FindByEmailAsync(adminEmail);
     if (adminUser == null)
     {
-        var newAdmin = new ApplicationUser { UserName = adminEmail, Email = adminEmail, FirstName = "Басты", LastName = "Админ", EmailConfirmed = true };
-        await userManager.CreateAsync(newAdmin, adminPassword);
-        await userManager.AddToRoleAsync(newAdmin, "Admin");
+        var user = new ApplicationUser
+        {
+            UserName = adminEmail,
+            Email = adminEmail,
+            FirstName = "Басты",
+            LastName = "Админ",
+            Specialty = "IT"
+        };
+        await userManager.CreateAsync(user, adminPassword);
     }
 }
+// ⭐ ОСЫ ЖЕРГЕ ДЕЙІН ⭐
 
+// Production және Development орталарын бөлу
 if (app.Environment.IsDevelopment())
 {
     app.UseMigrationsEndPoint();
@@ -65,12 +56,15 @@ else
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+
 app.UseRouting();
+
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
+app.MapRazorPages();
 
 app.Run();

@@ -1,13 +1,14 @@
-﻿using IdentityApp.Models;
-using Microsoft.AspNetCore.Authorization; // Authorize үшін
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System;
+using IdentityApp.Models;
+using IdentityApp.Data; // ✅ ОСЫ ЖЕР ҚОСЫЛДЫ (Қате содан болып тұрған)
+using Microsoft.AspNetCore.Hosting;
 using System.IO;
+using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authorization;
 
 namespace IdentityApp.Controllers
 {
