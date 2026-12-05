@@ -5,7 +5,6 @@ using IdentityApp.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Дерекқор байланысы
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
@@ -19,31 +18,36 @@ builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
 
-// ⭐ МІНЕ ОСЫ ЖЕР АВТОМАТТЫ ТҮРДЕ АДМИН ЖАСАЙДЫ ⭐
+// Рөлдерді және Админді автоматты жасау
 using (var scope = app.Services.CreateScope())
 {
-    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-    var adminEmail = "admin@example.com";
-    var adminPassword = "Aa1234@";
+    var services = scope.ServiceProvider;
+    var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
+    var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+    var config = services.GetRequiredService<IConfiguration>();
 
-    // Егер бұл email бұрын тіркелмеген болса ғана жаңадан жасайды
-    var adminUser = await userManager.FindByEmailAsync(adminEmail);
-    if (adminUser == null)
+    string[] roles = { "Admin", "Student" };
+    foreach (var role in roles)
     {
-        var user = new ApplicationUser
+        if (!await roleManager.RoleExistsAsync(role))
+            await roleManager.CreateAsync(new IdentityRole(role));
+    }
+
+    var adminEmail = config["AdminSettings:Email"];
+    var adminPassword = config["AdminSettings:Password"];
+
+    if (adminEmail != null && adminPassword != null)
+    {
+        var adminUser = await userManager.FindByEmailAsync(adminEmail);
+        if (adminUser == null)
         {
-            UserName = adminEmail,
-            Email = adminEmail,
-            FirstName = "Басты",
-            LastName = "Админ",
-            Specialty = "IT"
-        };
-        await userManager.CreateAsync(user, adminPassword);
+            var user = new ApplicationUser { UserName = adminEmail, Email = adminEmail, FirstName = "Басты", LastName = "Админ", Specialty = "IT" };
+            await userManager.CreateAsync(user, adminPassword);
+            await userManager.AddToRoleAsync(user, "Admin");
+        }
     }
 }
-// ⭐ ОСЫ ЖЕРГЕ ДЕЙІН ⭐
 
-// Production және Development орталарын бөлу
 if (app.Environment.IsDevelopment())
 {
     app.UseMigrationsEndPoint();
@@ -56,9 +60,7 @@ else
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
-
 app.UseRouting();
-
 app.UseAuthentication();
 app.UseAuthorization();
 

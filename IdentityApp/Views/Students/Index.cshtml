@@ -25,7 +25,7 @@ else
                 <th>Тегі</th>
                 <th>Мамандығы</th>
                 <th>Аватар</th>
-                <th>Әрекеттер</th> <!-- ✅ Жаңа баған -->
+                <th>Әрекеттер</th>
             </tr>
         </thead>
         <tbody>
@@ -46,11 +46,13 @@ else
                         }
                     </td>
                     <td>
-                        <!-- ✅ Edit және Delete батырмалары -->
                         <a asp-action="Edit" asp-route-id="@s.Id" class="btn btn-sm btn-warning">Өңдеу</a>
-                        <form asp-action="Delete" asp-route-id="@s.Id" method="post" style="display:inline;" onsubmit="return confirm('Бұл студентті өшіруге сенімдісіз бе?');">
-                            <button type="submit" class="btn btn-sm btn-danger">Өшіру</button>
-                        </form>
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <form asp-action="Delete" asp-route-id="@s.Id" method="post" style="display:inline;" onsubmit="return confirm('Өшіруге сенімдісіз бе?');">
+                                <button type="submit" class="btn btn-sm btn-danger">Өшіру</button>
+                            </form>
+                        }
                     </td>
                 </tr>
             }
